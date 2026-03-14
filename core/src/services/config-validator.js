@@ -55,6 +55,7 @@ const AUTOMATION_SCHEMA = {
         farm_push: { type: 'boolean', default: true },
         land_upgrade: { type: 'boolean', default: true },
         friend: { type: 'boolean', default: true },
+        friend_accept_min_level: { type: 'number', min: 0, default: 0 },
         friend_steal: { type: 'boolean', default: true },
         friend_steal_blacklist: { type: 'array', items: { type: 'number', min: 1 }, default: [] },
         friend_help: { type: 'boolean', default: true },

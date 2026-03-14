@@ -887,6 +887,13 @@ async function acceptFriends(gids) {
     return reply;
 }
 
+async function rejectFriends(gids) {
+    const body = types.RejectFriendsRequest.encode(types.RejectFriendsRequest.create({
+        friend_gids: gids.map(g => toLong(g)),
+    })).finish();
+    await sendMsgAsync('gamepb.friendpb.FriendService', 'RejectFriends', body);
+}
+
 async function enterFriendFarm(friendGid) {
     const body = types.VisitEnterRequest.encode(types.VisitEnterRequest.create({
         host_gid: toLong(friendGid),
@@ -1862,16 +1869,44 @@ function refreshFriendCheckLoop(delayMs = 200) {
 
 // ============ 自动同意好友申请 (微信同玩) ============
 
+function getFriendAcceptMinLevel() {
+    const automation = getAutomation() || {};
+    const val = Number(automation.friend_accept_min_level);
+    return Number.isFinite(val) && val >= 0 ? Math.floor(val) : 0;
+}
+
+/**
+ * 按等级筛选申请：>= minLevel 同意，< minLevel 拒绝
+ * @returns {{ accept: Array, reject: Array }}
+ */
+function splitApplicationsByLevel(applications, minLevel) {
+    const accept = [];
+    const reject = [];
+    for (const a of applications) {
+        const gid = toNum(a.gid);
+        const level = toNum(a.level);
+        const name = a.name || `GID:${gid}`;
+        if (minLevel <= 0) {
+            accept.push({ gid, name, level });
+        } else if (level >= minLevel) {
+            accept.push({ gid, name, level });
+        } else {
+            reject.push({ gid, name, level });
+        }
+    }
+    return { accept, reject };
+}
+
 /**
  * 处理服务器推送的好友申请
  */
 function onFriendApplicationReceived(applications) {
+    const minLevel = getFriendAcceptMinLevel();
     const names = applications.map(a => a.name || `GID:${toNum(a.gid)}`).join(', ');
     log('申请', `收到 ${applications.length} 个好友申请: ${names}`);
 
-    // 自动同意
-    const gids = applications.map(a => toNum(a.gid));
-    acceptFriendsWithRetry(gids);
+    const { accept, reject } = splitApplicationsByLevel(applications, minLevel);
+    processFriendApplications(accept, reject);
 }
 
 /**
@@ -1883,30 +1918,43 @@ async function checkAndAcceptApplications() {
         const applications = reply.applications || [];
         if (applications.length === 0) return;
 
+        const minLevel = getFriendAcceptMinLevel();
         const names = applications.map(a => a.name || `GID:${toNum(a.gid)}`).join(', ');
         log('申请', `发现 ${applications.length} 个待处理申请: ${names}`);
 
-        const gids = applications.map(a => toNum(a.gid));
-        await acceptFriendsWithRetry(gids);
+        const { accept, reject } = splitApplicationsByLevel(applications, minLevel);
+        await processFriendApplications(accept, reject);
     } catch {
         // 静默失败，可能是 QQ 平台不支持
     }
 }
 
 /**
- * 同意好友申请 (带重试)
+ * 统一处理好友申请：同意符合条件的，拒绝不符合的
  */
-async function acceptFriendsWithRetry(gids) {
-    if (gids.length === 0) return;
-    try {
-        const reply = await acceptFriends(gids);
-        const friends = reply.friends || [];
-        if (friends.length > 0) {
-            const names = friends.map(f => f.name || f.remark || `GID:${toNum(f.gid)}`).join(', ');
-            log('申请', `已同意 ${friends.length} 人: ${names}`);
+async function processFriendApplications(accept, reject) {
+    if (accept.length > 0) {
+        const gids = accept.map(a => a.gid);
+        try {
+            const reply = await acceptFriends(gids);
+            const friends = reply.friends || [];
+            if (friends.length > 0) {
+                const names = friends.map(f => f.name || f.remark || `GID:${toNum(f.gid)}`).join(', ');
+                log('申请', `已同意 ${friends.length} 人: ${names}`);
+            }
+        } catch (e) {
+            logWarn('申请', `同意失败: ${e.message}`);
         }
-    } catch (e) {
-        logWarn('申请', `同意失败: ${e.message}`);
+    }
+    if (reject.length > 0) {
+        const gids = reject.map(a => a.gid);
+        const names = reject.map(a => `${a.name}(Lv.${a.level})`).join(', ');
+        try {
+            await rejectFriends(gids);
+            log('申请', `已拒绝 ${reject.length} 人（等级不足）: ${names}`);
+        } catch (e) {
+            logWarn('申请', `拒绝失败: ${e.message}`);
+        }
     }
 }
 

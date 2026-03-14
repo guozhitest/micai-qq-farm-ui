@@ -109,6 +109,7 @@ const DEFAULT_ACCOUNT_CONFIG = {
         farm_push: true,   // 收到 LandsNotify 推送时是否立即触发巡田
         land_upgrade: true, // 是否自动升级土地
         friend: true,       // 好友互动总开关
+        friend_accept_min_level: 0, // 好友申请自动同意最低等级（0=全部同意）
         friend_help_exp_limit: true, // 帮忙经验达上限后自动停止帮忙
         friend_steal: true, // 偷菜
         friend_steal_blacklist: [...DEFAULT_STEAL_PLANT_BLACKLIST], // 偷菜作物黑名单（按作物ID）
@@ -488,6 +489,9 @@ function normalizeAccountConfig(input, fallback = accountFallbackConfig) {
                 cfg.automation[k] = normalizeFertilizerLandTypes(v, cfg.automation[k]);
             } else if (k === 'friend_steal_blacklist') {
                 cfg.automation[k] = normalizeStealPlantBlacklist(v, cfg.automation[k]);
+            } else if (k === 'friend_accept_min_level') {
+                const n = Number(v);
+                cfg.automation[k] = (Number.isFinite(n) && n >= 0) ? Math.floor(n) : cfg.automation[k];
             } else {
                 cfg.automation[k] = !!v;
             }
@@ -782,6 +786,9 @@ function applyConfigSnapshot(snapshot, options = {}) {
                 next.automation[k] = normalizeFertilizerLandTypes(v, next.automation[k]);
             } else if (k === 'friend_steal_blacklist') {
                 next.automation[k] = normalizeStealPlantBlacklist(v, next.automation[k]);
+            } else if (k === 'friend_accept_min_level') {
+                const n = Number(v);
+                next.automation[k] = (Number.isFinite(n) && n >= 0) ? Math.floor(n) : next.automation[k];
             } else {
                 next.automation[k] = !!v;
             }

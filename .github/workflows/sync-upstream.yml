@@ -1,0 +1,31 @@
+# 每日自动从 DeepFal/qq-farm-bot-ui 上游拉取更新并推送，触发 Docker 镜像重新构建
+
+name: Sync from Upstream
+
+on:
+  schedule:
+    # 每天 UTC 16:00 = 北京时间 00:00
+    - cron: '0 16 * * *'
+  workflow_dispatch:
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Add upstream remote
+        run: |
+          git remote add upstream https://github.com/DeepFal/qq-farm-bot-ui.git || true
+          git fetch upstream
+
+      - name: Merge upstream and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git merge upstream/main --no-edit
+          git push origin main || echo "Already up to date, nothing to push"

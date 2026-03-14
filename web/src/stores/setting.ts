@@ -14,6 +14,7 @@ export interface AutomationConfig {
   farm_push?: boolean
   land_upgrade?: boolean
   friend?: boolean
+  friend_accept_min_level?: number
   friend_help_exp_limit?: boolean
   task?: boolean
   email?: boolean

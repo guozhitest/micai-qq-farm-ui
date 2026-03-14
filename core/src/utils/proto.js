@@ -115,6 +115,8 @@ const typeMappings = [
     ['GetApplicationsReply', 'gamepb.friendpb.GetApplicationsReply'],
     ['AcceptFriendsRequest', 'gamepb.friendpb.AcceptFriendsRequest'],
     ['AcceptFriendsReply', 'gamepb.friendpb.AcceptFriendsReply'],
+    ['RejectFriendsRequest', 'gamepb.friendpb.RejectFriendsRequest'],
+    ['RejectFriendsReply', 'gamepb.friendpb.RejectFriendsReply'],
     ['FriendApplicationReceivedNotify', 'gamepb.friendpb.FriendApplicationReceivedNotify'],
     ['FriendAddedNotify', 'gamepb.friendpb.FriendAddedNotify'],
     ['InteractRecordsRequest', 'gamepb.interactpb.InteractRecordsRequest'],

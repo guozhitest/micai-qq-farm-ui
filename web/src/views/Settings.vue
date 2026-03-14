@@ -145,6 +145,7 @@ const localSettings = ref({
     task: false,
     sell: false,
     friend: false,
+    friend_accept_min_level: 0,
     farm_push: false,
     land_upgrade: false,
     friend_steal: false,
@@ -677,6 +678,7 @@ function syncLocalSettings() {
         task: false,
         sell: false,
         friend: false,
+        friend_accept_min_level: 0,
         farm_push: false,
         land_upgrade: false,
         friend_steal: false,
@@ -712,6 +714,7 @@ function syncLocalSettings() {
         task: false,
         sell: false,
         friend: false,
+        friend_accept_min_level: 0,
         farm_push: false,
         land_upgrade: false,
         friend_steal: false,
@@ -987,6 +990,9 @@ async function saveAccountSettings() {
 
   localSettings.value.automation.fertilizer_land_types = normalizeFertilizerLandTypes(localSettings.value.automation.fertilizer_land_types)
   localSettings.value.automation.friend_steal_blacklist = normalizeStealPlantBlacklist(localSettings.value.automation.friend_steal_blacklist)
+  const minLevel = Number(localSettings.value.automation.friend_accept_min_level)
+  if (!Number.isFinite(minLevel) || minLevel < 0)
+    localSettings.value.automation.friend_accept_min_level = 0
   if (isBagPriorityStrategy.value && bagSeedsLoadedAccountId.value === currentAccountId.value)
     localSettings.value.bagSeedPriority = mergeBagSeedPriority(localSettings.value.bagSeedPriority, bagPrioritySeedSource.value)
   else
@@ -1423,6 +1429,19 @@ async function handleTestOffline() {
             <BaseSwitch v-model="localSettings.automation.friend_help" label="自动帮忙" :disabled="friendDisabled" />
             <BaseSwitch v-model="localSettings.automation.friend_bad" label="自动捣乱" :disabled="friendDisabled" />
             <BaseSwitch v-model="localSettings.automation.friend_help_exp_limit" label="经验上限停止帮忙" :disabled="friendDisabled" />
+          </div>
+          <div class="rounded bg-blue-50 p-3 text-sm dark:bg-blue-900/20" :class="{ 'opacity-50 pointer-events-none': friendDisabled }">
+            <div class="mb-2 text-blue-800 font-medium dark:text-blue-300">好友申请等级筛选</div>
+            <p class="mb-2 text-xs text-blue-700/90 dark:text-blue-200/85">
+              设置最低等级，等级 ≥ 此值的申请自动同意，等级 &lt; 此值的自动拒绝。填 0 表示全部同意。
+            </p>
+            <BaseInput
+              v-model.number="localSettings.automation.friend_accept_min_level"
+              label="最低同意等级"
+              type="number"
+              min="0"
+              placeholder="0 = 全部同意"
+            />
           </div>
 
           <!-- Steal Crop Blacklist + Fertilizer -->
